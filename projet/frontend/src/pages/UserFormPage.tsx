@@ -4,10 +4,12 @@ import { api } from '../api'
 import type { ApiError, Role } from '../api/types'
 import { Alert, BackLink, Button, Card, CheckboxField, FormGrid, Loader, NarrowContainer, PageHeader, Row, SelectField, Stack, TextField } from '../components/ui'
 import { roleOptions } from '../utils/labels'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function UserFormPage() {
   const { id } = useParams()
   const editing = Boolean(id)
+  useDocumentTitle(editing ? 'Modifier l’utilisateur' : 'Nouvel utilisateur')
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [displayName, setDisplayName] = useState('')

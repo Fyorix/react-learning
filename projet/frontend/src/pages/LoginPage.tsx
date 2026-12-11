@@ -6,8 +6,10 @@ import { DemoAccounts } from '../components/carpool/DemoAccounts/DemoAccounts'
 import { AuthLayout } from '../components/layout/AuthLayout/AuthLayout'
 import { api } from '../api'
 import { type ApiError } from '../api/types'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function LoginPage() {
+  useDocumentTitle('Connexion')
   const { login, notice } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')

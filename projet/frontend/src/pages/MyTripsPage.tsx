@@ -6,8 +6,10 @@ import { api } from '../api'
 import { type TripDto } from '../api/types'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { formatDateTime } from '../utils/date'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function MyTripsPage() {
+  useDocumentTitle('Mes trajets')
   const [role, setRole] = useState<'driver' | 'passenger'>('driver')
   const { data, loading, error } = useAsyncData(() => api.myTrips(role), [role])
   const trips = data ?? []

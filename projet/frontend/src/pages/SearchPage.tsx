@@ -3,8 +3,10 @@ import { api } from '../api'
 import { Alert, ButtonLink, Button, EmptyState, Loader, PageHeader, Pagination, Stack, TextField, Toolbar } from '../components/ui'
 import { TripCard } from '../components/carpool/TripCard/TripCard'
 import { useAsyncData } from '../hooks/useAsyncData'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function SearchPage() {
+  useDocumentTitle('Trouver un trajet')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [date, setDate] = useState('')

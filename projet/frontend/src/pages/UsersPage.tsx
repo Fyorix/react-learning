@@ -5,10 +5,12 @@ import { useAsyncData } from '../hooks/useAsyncData'
 import { Alert, Badge, Button, ButtonLink, Card, ConfirmDialog, EmptyState, Loader, PageHeader, Pagination, Row, Stack, Table, TextField, Toolbar, type TableColumn } from '../components/ui'
 import { useUser } from '../auth/AuthContext'
 import { roleLabel } from '../utils/labels'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const PAGE_SIZE = 10
 
 export default function UsersPage() {
+  useDocumentTitle('Utilisateurs')
   const me = useUser()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)

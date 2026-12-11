@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Alert, Button, Card, FormGrid, Loader, NarrowContainer, PageHeader, Row, Stack, TextAreaField, TextField } from '../components/ui'
 import { api } from '../api'
 import { type ApiError } from '../api/types'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso)
@@ -12,6 +13,7 @@ function toLocalInput(iso: string): string {
 
 export default function TripFormPage() {
   const { id } = useParams()
+  useDocumentTitle(id ? 'Modifier le trajet' : 'Proposer un trajet')
   const navigate = useNavigate()
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')

@@ -6,8 +6,10 @@ import { api } from '../api'
 import { type ApiError, type TripDto } from '../api/types'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { formatDateTime } from '../utils/date'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function CarpoolAdminPage() {
+  useDocumentTitle('Administration')
   const [month, setMonth] = useState(new Date().toLocaleDateString('sv').slice(0, 7))
   const { data, loading, error: loadError, reload } = useAsyncData(() => api.adminTrips(month), [month])
   const [actionError, setActionError] = useState<string | null>(null)

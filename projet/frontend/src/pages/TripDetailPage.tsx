@@ -7,10 +7,12 @@ import { api } from '../api'
 import { type ApiError, type TripDto } from '../api/types'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { formatLongDay, formatTime } from '../utils/date'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function TripDetailPage() {
   const { id = '' } = useParams()
   const { data: trip, loading, error: loadError, setData: setTrip } = useAsyncData(() => api.getTrip(id), [id])
+  useDocumentTitle(trip ? `${trip.from} → ${trip.to}` : 'Trajet')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
