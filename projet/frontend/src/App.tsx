@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './components/layout/AppShell/AppShell'
 import { mockApi, type UserDto } from './mocks/api'
 import LoginPage from './pages/LoginPage'
 import CarpoolAdminPage from './pages/CarpoolAdminPage'
@@ -42,24 +43,16 @@ function RequireAuth({ children, admin = false }: { children: ReactNode; admin?:
 function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   if (!user) return <>{children}</>
+  const links = [
+    { to: '/', label: 'Rechercher', end: true },
+    { to: '/new', label: 'Proposer un trajet' },
+    { to: '/me', label: 'Mes trajets' },
+    ...(user.role === 'ADMIN' ? [{ to: '/admin', label: 'Administration' }] : []),
+  ]
   return (
-    <div className="app">
-      <header className="app-header">
-        <div className="app-header__brand">Covoiturage</div>
-        <nav className="app-header__nav">
-          <NavLink to="/" end>Rechercher</NavLink>
-          <NavLink to="/new">Proposer un trajet</NavLink>
-          <NavLink to="/me">Mes trajets</NavLink>
-          {user.role === 'ADMIN' && <NavLink to="/admin">Administration</NavLink>}
-        </nav>
-        <div className="app-header__user">
-          <span className="app-header__name">{user.displayName}</span>
-          {user.role === 'ADMIN' && <span className="badge badge--accent">admin</span>}
-          <button className="btn btn--ghost btn--small" onClick={logout}>Déconnexion</button>
-        </div>
-      </header>
-      <main className="app-main">{children}</main>
-    </div>
+    <AppShell brand="Covoiturage" links={links} userName={user.displayName} isAdmin={user.role === 'ADMIN'} onLogout={logout}>
+      {children}
+    </AppShell>
   )
 }
 

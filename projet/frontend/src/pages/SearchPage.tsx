@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Alert, ButtonLink, Button, EmptyState, Loader, PageHeader, Pagination, Stack, TextField, Toolbar } from '../components/ui'
+import { TripCard } from '../components/carpool/TripCard/TripCard'
 import { mockApi, type ApiError, type Page, type TripDto } from '../mocks/api'
 
 export default function SearchPage() {
@@ -23,75 +24,34 @@ export default function SearchPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Trouver un trajet</h1>
-          <p>Partagez la route avec vos collègues.</p>
-        </div>
-        <Link to="/new" className="btn btn--primary">Proposer un trajet</Link>
-      </div>
+      <PageHeader
+        title="Trouver un trajet"
+        description="Partagez la route avec vos collègues."
+        actions={<ButtonLink to="/new" variant="primary">Proposer un trajet</ButtonLink>}
+      />
 
-      <div className="card toolbar search-bar">
-        <label className="field">
-          <span>Départ</span>
-          <input value={from} placeholder="ex. Paris" onChange={(e) => { setFrom(e.target.value); setPage(0) }} />
-        </label>
-        <label className="field">
-          <span>Arrivée</span>
-          <input value={to} placeholder="ex. campus" onChange={(e) => { setTo(e.target.value); setPage(0) }} />
-        </label>
-        <label className="field">
-          <span>Date</span>
-          <input type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(0) }} />
-        </label>
+      <Toolbar>
+        <TextField label="Départ" placeholder="ex. Paris" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0) }} />
+        <TextField label="Arrivée" placeholder="ex. campus" value={to} onChange={(e) => { setTo(e.target.value); setPage(0) }} />
+        <TextField label="Date" type="date" value={date} onChange={(e) => { setDate(e.target.value); setPage(0) }} />
         {(from || to || date) && (
-          <button className="btn btn--ghost" onClick={() => { setFrom(''); setTo(''); setDate('') }}>Effacer</button>
+          <Button variant="ghost" onClick={() => { setFrom(''); setTo(''); setDate('') }}>Effacer</Button>
         )}
-      </div>
+      </Toolbar>
 
-      {error && <div className="alert alert--error">{error}</div>}
+      {error && <Alert tone="error">{error}</Alert>}
       {loading || !data ? (
-        <div className="loading">Chargement…</div>
+        <Loader />
       ) : data.content.length === 0 ? (
-        <div className="empty">Aucun trajet à venir ne correspond. Et si vous en proposiez un ?</div>
+        <EmptyState>Aucun trajet à venir ne correspond. Et si vous en proposiez un ?</EmptyState>
       ) : (
         <>
-          <div className="stack">
+          <Stack>
             {data.content.map((t) => (
-              <Link key={t.id} to={`/trips/${t.id}`} className="card card--link trip-card">
-                <div className="trip-card__time">
-                  <div className="trip-card__day">{new Date(t.departureAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-                  <div className="trip-card__hour">{new Date(t.departureAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
-                </div>
-                <div className="trip-card__route">
-                  <div className="route">
-                    <span className="route__point">{t.from}</span>
-                    <span className="route__line" />
-                    <span className="route__point">{t.to}</span>
-                  </div>
-                  <div className="card__meta">avec {t.driver.displayName}</div>
-                </div>
-                <div className="trip-card__seats">
-                  {t.isDriver ? (
-                    <span className="badge badge--accent">votre trajet</span>
-                  ) : t.booked ? (
-                    <span className="badge badge--success">réservé</span>
-                  ) : t.remainingSeats === 0 ? (
-                    <span className="badge badge--danger">complet</span>
-                  ) : (
-                    <span className="badge badge--info">{t.remainingSeats} place(s)</span>
-                  )}
-                </div>
-              </Link>
+              <TripCard key={t.id} trip={t} />
             ))}
-          </div>
-          {data.totalPages > 1 && (
-            <div className="pagination">
-              <button className="btn btn--small" disabled={page === 0} onClick={() => setPage(page - 1)}>Précédent</button>
-              <span>Page {page + 1} / {data.totalPages}</span>
-              <button className="btn btn--small" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Suivant</button>
-            </div>
-          )}
+          </Stack>
+          <Pagination page={page} totalPages={data.totalPages} onPageChange={setPage} />
         </>
       )}
     </div>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { Alert, Button, Card, EmptyState, Kpi, KpiGrid, Loader, PageHeader, Table, TextField, type TableColumn } from '../components/ui'
+import { TripStatusBadge } from '../components/carpool/TripStatusBadge/TripStatusBadge'
 import { mockApi, type ApiError, type TripDto } from '../mocks/api'
+import { formatDateTime } from '../utils/date'
 
 export default function CarpoolAdminPage() {
   const [month, setMonth] = useState(new Date().toLocaleDateString('sv').slice(0, 7))
@@ -35,48 +38,42 @@ export default function CarpoolAdminPage() {
   const seats = active.reduce((s, t) => s + t.seats, 0)
   const booked = active.reduce((s, t) => s + t.seats - t.remainingSeats, 0)
 
+  const columns: TableColumn<TripDto>[] = [
+    { key: 'departure', header: 'Départ', nowrap: true, render: (t) => formatDateTime(t.departureAt) },
+    { key: 'route', header: 'Trajet', render: (t) => <Link to={`/trips/${t.id}`}>{t.from} → {t.to}</Link> },
+    { key: 'driver', header: 'Conducteur', render: (t) => t.driver.displayName },
+    { key: 'seats', header: 'Places', render: (t) => `${t.seats - t.remainingSeats} / ${t.seats}` },
+    { key: 'status', header: 'État', render: (t) => <TripStatusBadge trip={t} view="moderation" /> },
+    {
+      key: 'actions',
+      header: '',
+      render: (t) => t.status === 'ACTIVE' && !t.past && <Button variant="danger" size="small" onClick={() => cancel(t)}>Annuler</Button>,
+    },
+  ]
+
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Administration</h1>
-          <p>Trajets du mois et modération.</p>
-        </div>
-        <label className="field">
-          <span>Mois</span>
-          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-        </label>
-      </div>
-      {error && <div className="alert alert--error">{error}</div>}
+      <PageHeader
+        title="Administration"
+        description="Trajets du mois et modération."
+        actions={<TextField label="Mois" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />}
+      />
+      {error && <Alert tone="error">{error}</Alert>}
       {loading ? (
-        <div className="loading">Chargement…</div>
+        <Loader />
       ) : (
         <>
-          <div className="grid kpis">
-            <div className="card kpi"><div className="kpi__value">{trips.length}</div><div className="kpi__label">trajets</div></div>
-            <div className="card kpi"><div className="kpi__value">{trips.length - active.length}</div><div className="kpi__label">annulés</div></div>
-            <div className="card kpi"><div className="kpi__value">{seats === 0 ? '—' : `${Math.round((booked / seats) * 100)} %`}</div><div className="kpi__label">taux de remplissage</div></div>
-          </div>
+          <KpiGrid>
+            <Kpi value={trips.length} label="trajets" />
+            <Kpi value={trips.length - active.length} label="annulés" />
+            <Kpi value={seats === 0 ? '—' : `${Math.round((booked / seats) * 100)} %`} label="taux de remplissage" />
+          </KpiGrid>
           {trips.length === 0 ? (
-            <div className="empty">Aucun trajet ce mois-ci.</div>
+            <EmptyState>Aucun trajet ce mois-ci.</EmptyState>
           ) : (
-            <div className="table-wrap card">
-              <table className="table">
-                <thead><tr><th>Départ</th><th>Trajet</th><th>Conducteur</th><th>Places</th><th>État</th><th /></tr></thead>
-                <tbody>
-                  {trips.map((t) => (
-                    <tr key={t.id}>
-                      <td className="nowrap">{new Date(t.departureAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                      <td><Link to={`/trips/${t.id}`}>{t.from} → {t.to}</Link></td>
-                      <td>{t.driver.displayName}</td>
-                      <td>{t.seats - t.remainingSeats} / {t.seats}</td>
-                      <td>{t.status === 'CANCELLED' ? <span className="badge badge--danger">annulé</span> : <span className="badge badge--success">actif</span>}</td>
-                      <td>{t.status === 'ACTIVE' && !t.past && <button className="btn btn--danger btn--small" onClick={() => cancel(t)}>Annuler</button>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Card>
+              <Table columns={columns} rows={trips} rowKey={(t) => t.id} />
+            </Card>
           )}
         </>
       )}
