@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { useAuth } from '../App'
+import { useAuth } from '../auth/AuthContext'
 import { Alert, Button, Stack, TextField } from '../components/ui'
 import { DemoAccounts } from '../components/carpool/DemoAccounts/DemoAccounts'
 import { AuthLayout } from '../components/layout/AuthLayout/AuthLayout'
@@ -8,7 +8,7 @@ import { api } from '../api'
 import { type ApiError } from '../api/types'
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { login, notice } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,8 +21,7 @@ export default function LoginPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await api.login(email, password)
-      login(res.user)
+      await login(email, password)
       navigate('/', { replace: true })
     } catch (e) {
       setError((e as ApiError).message)
@@ -33,6 +32,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout title="Covoiturage" subtitle="Trajets et réservation de places">
+      {notice && <Alert tone="warning">{notice}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
 
       <form onSubmit={onSubmit}>
@@ -45,13 +45,15 @@ export default function LoginPage() {
         </Stack>
       </form>
 
-      <DemoAccounts
-        accounts={accounts}
-        onSelect={(a) => {
-          setEmail(a.email)
-          setPassword(a.password)
-        }}
-      />
+      {accounts.length > 0 && (
+        <DemoAccounts
+          accounts={accounts}
+          onSelect={(a) => {
+            setEmail(a.email)
+            setPassword(a.password)
+          }}
+        />
+      )}
     </AuthLayout>
   )
 }
