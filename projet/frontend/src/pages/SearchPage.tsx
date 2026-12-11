@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Alert, ButtonLink, Button, EmptyState, Loader, PageHeader, Pagination, Stack, TextField, Toolbar } from '../components/ui'
 import { TripCard } from '../components/carpool/TripCard/TripCard'
-import { mockApi, type ApiError, type Page, type TripDto } from '../mocks/api'
+import { api } from '../api'
+import { type ApiError, type Page, type TripDto } from '../api/types'
 
 export default function SearchPage() {
   const [from, setFrom] = useState('')
@@ -15,7 +16,7 @@ export default function SearchPage() {
   useEffect(() => {
     setLoading(true)
     setError(null)
-    mockApi
+    api
       .searchTrips(from, to, date, page, 10)
       .then(setData)
       .catch((e: ApiError) => setError(e.message))

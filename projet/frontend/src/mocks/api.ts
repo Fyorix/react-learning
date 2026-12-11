@@ -1,56 +1,8 @@
 // Appels bouchonnés : chaque fonction reproduit un endpoint du backend (même route, mêmes DTO,
 // mêmes règles métier, même format d'erreur). Aucun appel réseau : tout est en mémoire.
+import { session as tokens } from '../auth/session'
+import type { Api, ApiError, CreateUserRequest, DemoAccount, Page, TokenResponse, TripDto, TripRequest, UpdateUserRequest, UserDto, UserSummary } from '../api/types'
 import { users, type MockUser } from './data'
-
-// ---------- types communs ----------
-
-export type Role = 'ADMIN' | 'USER'
-
-export interface UserDto {
-  id: string
-  email: string
-  displayName: string
-  role: Role
-  enabled: boolean
-}
-
-export interface UserSummary {
-  id: string
-  displayName: string
-}
-
-export interface TokenResponse {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-  user: UserDto
-}
-
-/** Format d'erreur unique de l'API (§4.5). */
-export interface ApiError {
-  timestamp: string
-  status: number
-  code: string
-  message: string
-  path: string
-  fields?: Record<string, string>
-}
-
-export interface Page<T> {
-  content: T[]
-  page: number
-  size: number
-  totalElements: number
-  totalPages: number
-}
-
-export interface DemoAccount {
-  email: string
-  password: string
-  displayName: string
-  role: Role
-  note?: string
-}
 
 // ---------- outillage du bouchon ----------
 
@@ -155,7 +107,13 @@ function summary(id: string): UserSummary {
 }
 
 function toUserDto(u: MockUser): UserDto {
-  return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, enabled: u.enabled }
+  return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, enabled: u.enabled, createdAt: u.createdAt, updatedAt: u.createdAt }
+}
+
+const issueTokens = (u: MockUser): TokenResponse => {
+  const response = { accessToken: `mock-access-${u.id}`, refreshToken: `mock-refresh-${u.id}`, expiresIn: 900, user: toUserDto(u) }
+  tokens.setTokens(response)
+  return response
 }
 
 /** POST /api/auth/login */
@@ -166,7 +124,18 @@ function login(email: string, password: string): Promise<TokenResponse> {
     const u = user as MockUser
     if (!u.enabled) fail(403, 'ACCOUNT_DISABLED', 'Ce compte est désactivé')
     session = u
-    return { accessToken: `mock-access-${u.id}`, refreshToken: `mock-refresh-${u.id}`, expiresIn: 900, user: toUserDto(u) }
+    return issueTokens(u)
+  })
+}
+
+/** POST /api/auth/refresh : le bouchon retrouve l'utilisateur à partir du jeton de rafraîchissement. */
+function refreshSession(): Promise<TokenResponse> {
+  return call('/api/auth/refresh', () => {
+    const id = tokens.getRefreshToken()?.replace('mock-refresh-', '')
+    const user = users.find((u) => u.id === id)
+    if (!user || !user.enabled) fail(401, 'INVALID_TOKEN', 'Jeton invalide ou expiré')
+    session = user as MockUser
+    return issueTokens(session)
   })
 }
 
@@ -177,6 +146,7 @@ function me(): Promise<UserDto> {
 
 function logout(): void {
   session = null
+  tokens.clear()
 }
 
 /** Uniquement pour la page Connexion : rappel des identifiants de démonstration. */
@@ -186,7 +156,82 @@ function demoAccounts(): DemoAccount[] {
     .map((u) => ({ email: u.email, password: u.password, displayName: u.displayName, role: u.role, note: u.note }))
 }
 
-const authApi = { login, me, logout, demoAccounts }
+// ---------- utilisateurs (ADMIN) ----------
+
+const activeAdmins = () => users.filter((u) => u.role === 'ADMIN' && u.enabled)
+const lastAdminError = () => conflict('LAST_ADMIN_REQUIRED', "L'application doit conserver au moins un administrateur actif")
+
+function validateUser(fields: { email: string; displayName: string; password?: string }) {
+  const errors: Record<string, string> = {}
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fields.email.trim())) errors.email = 'doit être une adresse e-mail valide'
+  if (!fields.displayName.trim()) errors.displayName = 'ne doit pas être vide'
+  if (fields.password !== undefined && (fields.password.length < 8 || fields.password.length > 100)) {
+    errors.password = 'doit contenir entre 8 et 100 caractères'
+  }
+  if (Object.keys(errors).length) fail(400, 'VALIDATION_ERROR', 'Données invalides', errors)
+}
+
+const findUser = (id: string) => users.find((u) => u.id === id) ?? notFound('Utilisateur')
+
+function assertEmailFree(email: string, exceptId?: string) {
+  if (users.some((u) => u.id !== exceptId && u.email === email.trim().toLowerCase())) {
+    conflict('EMAIL_ALREADY_USED', 'Cette adresse e-mail est déjà utilisée')
+  }
+}
+
+/** GET /api/users */
+function listUsers(search: string, page: number, size: number): Promise<Page<UserDto>> {
+  return call('/api/users', () => {
+    requireAdmin()
+    const q = search.trim().toLowerCase()
+    const list = users
+      .filter((u) => !q || u.email.includes(q) || u.displayName.toLowerCase().includes(q))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName))
+      .map(toUserDto)
+    return paginate(list, page, size)
+  })
+}
+
+/** POST /api/users */
+function createUser(req: CreateUserRequest): Promise<UserDto> {
+  return call('/api/users', () => {
+    requireAdmin()
+    validateUser(req)
+    assertEmailFree(req.email)
+    const user: MockUser = {
+      id: uuid(), email: req.email.trim().toLowerCase(), password: req.password, displayName: req.displayName.trim(),
+      role: req.role, enabled: true, createdAt: nowIso(),
+    }
+    users.push(user)
+    return toUserDto(user)
+  })
+}
+
+/** PUT /api/users/{id} : il doit toujours rester un ADMIN actif. */
+function updateUser(id: string, req: UpdateUserRequest): Promise<UserDto> {
+  return call(`/api/users/${id}`, () => {
+    requireAdmin()
+    const user = findUser(id)
+    validateUser(req)
+    assertEmailFree(req.email, id)
+    const stillActiveAdmin = req.role === 'ADMIN' && req.enabled
+    if (activeAdmins().includes(user) && !stillActiveAdmin && activeAdmins().length === 1) lastAdminError()
+    Object.assign(user, { email: req.email.trim().toLowerCase(), displayName: req.displayName.trim(), role: req.role, enabled: req.enabled })
+    return toUserDto(user)
+  })
+}
+
+/** DELETE /api/users/{id} */
+function deleteUser(id: string): Promise<void> {
+  return call(`/api/users/${id}`, () => {
+    requireAdmin()
+    const user = findUser(id)
+    if (activeAdmins().includes(user) && activeAdmins().length === 1) lastAdminError()
+    users.splice(users.indexOf(user), 1)
+  })
+}
+
+const authApi = { login, refreshSession, me, logout, demoAccounts }
 
 // Les déclarations ci-dessous peuvent ne pas toutes servir dans chaque application.
 void notFound; void forbidden; void conflict; void invalid; void paginate; void nowIso; void todayIso
@@ -196,32 +241,6 @@ void addDays; void requireAdmin; void isAdmin; void nameOf; void summary; void u
 // API de l'application
 // ======================================================================
 import { bookings, trips, type TripRecord } from './data'
-
-export type TripStatus = 'ACTIVE' | 'CANCELLED'
-
-export interface TripRequest {
-  from: string
-  to: string
-  departureAt: string
-  seats: number
-  comment?: string | null
-}
-
-export interface TripDto {
-  id: string
-  driver: UserSummary
-  from: string
-  to: string
-  departureAt: string
-  seats: number
-  remainingSeats: number
-  comment: string | null
-  status: TripStatus
-  past: boolean
-  booked: boolean
-  isDriver: boolean
-  passengers: UserSummary[] | null
-}
 
 const findTrip = (id: string) => trips.find((t) => t.id === id) ?? notFound('Trajet')
 
@@ -270,7 +289,7 @@ function createTrip(req: TripRequest): Promise<TripDto> {
 }
 
 /** GET /api/carpool/trips?from=&to=&date= — trajets à venir, actifs. */
-function searchTrips(from = '', to = '', date = '', page = 0, size = 20): Promise<Page<TripDto>> {
+function searchTrips(from: string, to: string, date: string, page: number, size: number): Promise<Page<TripDto>> {
   return call('/api/carpool/trips', () => {
     const match = (value: string, filter: string) => !filter.trim() || value.toLowerCase().includes(filter.trim().toLowerCase())
     const list = trips
@@ -366,4 +385,8 @@ function adminTrips(month: string): Promise<TripDto[]> {
   })
 }
 
-export const mockApi = { ...authApi, createTrip, searchTrips, getTrip, updateTrip, cancelTrip, book, cancelBooking, myTrips, adminTrips }
+export const mockApi: Api = {
+  ...authApi,
+  createTrip, searchTrips, getTrip, updateTrip, cancelTrip, book, cancelBooking, myTrips, adminTrips,
+  listUsers, createUser, updateUser, deleteUser,
+}

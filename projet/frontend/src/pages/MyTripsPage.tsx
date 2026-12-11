@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert, Button, Card, EmptyState, Loader, PageHeader, Row, Table, type TableColumn } from '../components/ui'
 import { TripStatusBadge } from '../components/carpool/TripStatusBadge/TripStatusBadge'
-import { mockApi, type ApiError, type TripDto } from '../mocks/api'
+import { api } from '../api'
+import { type ApiError, type TripDto } from '../api/types'
 import { formatDateTime } from '../utils/date'
 
 export default function MyTripsPage() {
@@ -14,7 +15,7 @@ export default function MyTripsPage() {
   useEffect(() => {
     setLoading(true)
     setError(null)
-    mockApi
+    api
       .myTrips(role)
       .then(setTrips)
       .catch((e: ApiError) => setError(e.message))

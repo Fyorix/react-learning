@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert, Button, Card, EmptyState, Kpi, KpiGrid, Loader, PageHeader, Table, TextField, type TableColumn } from '../components/ui'
 import { TripStatusBadge } from '../components/carpool/TripStatusBadge/TripStatusBadge'
-import { mockApi, type ApiError, type TripDto } from '../mocks/api'
+import { api } from '../api'
+import { type ApiError, type TripDto } from '../api/types'
 import { formatDateTime } from '../utils/date'
 
 export default function CarpoolAdminPage() {
@@ -13,7 +14,7 @@ export default function CarpoolAdminPage() {
 
   function load() {
     setLoading(true)
-    return mockApi
+    return api
       .adminTrips(month)
       .then(setTrips)
       .catch((e: ApiError) => setError(e.message))
@@ -27,7 +28,7 @@ export default function CarpoolAdminPage() {
   async function cancel(trip: TripDto) {
     setError(null)
     try {
-      await mockApi.cancelTrip(trip.id)
+      await api.cancelTrip(trip.id)
       await load()
     } catch (e) {
       setError((e as ApiError).message)

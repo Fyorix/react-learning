@@ -3,7 +3,8 @@ import { useParams } from 'react-router'
 import { Alert, BackLink, Button, ButtonLink, Card, DescriptionList, Loader, NarrowContainer, Row, Section, Stack, Text, type DescriptionItem } from '../components/ui'
 import { RouteLine } from '../components/carpool/RouteLine/RouteLine'
 import { SeatMap } from '../components/carpool/SeatMap/SeatMap'
-import { mockApi, type ApiError, type TripDto } from '../mocks/api'
+import { api } from '../api'
+import { type ApiError, type TripDto } from '../api/types'
 import { formatLongDay, formatTime } from '../utils/date'
 
 export default function TripDetailPage() {
@@ -15,7 +16,7 @@ export default function TripDetailPage() {
   const [info, setInfo] = useState<string | null>(null)
 
   useEffect(() => {
-    mockApi
+    api
       .getTrip(id)
       .then(setTrip)
       .catch((e: ApiError) => setError(e.message))
@@ -64,11 +65,11 @@ export default function TripDetailPage() {
           {!trip.isDriver && bookable && (
             <Row justify="end">
               {trip.booked ? (
-                <Button variant="danger" disabled={busy} onClick={() => run(() => mockApi.cancelBooking(trip.id), 'Réservation annulée.')}>
+                <Button variant="danger" disabled={busy} onClick={() => run(() => api.cancelBooking(trip.id), 'Réservation annulée.')}>
                   Annuler ma réservation
                 </Button>
               ) : (
-                <Button variant="primary" disabled={busy || trip.remainingSeats === 0} onClick={() => run(() => mockApi.book(trip.id), 'Place réservée. Bon voyage !')}>
+                <Button variant="primary" disabled={busy || trip.remainingSeats === 0} onClick={() => run(() => api.book(trip.id), 'Place réservée. Bon voyage !')}>
                   {trip.remainingSeats === 0 ? 'Complet' : 'Réserver une place'}
                 </Button>
               )}
@@ -91,7 +92,7 @@ export default function TripDetailPage() {
               <Section>
                 <Row>
                   <ButtonLink to={`/trips/${trip.id}/edit`}>Modifier</ButtonLink>
-                  <Button variant="danger" disabled={busy} onClick={() => run(() => mockApi.cancelTrip(trip.id), 'Trajet annulé.')}>
+                  <Button variant="danger" disabled={busy} onClick={() => run(() => api.cancelTrip(trip.id), 'Trajet annulé.')}>
                     Annuler le trajet
                   </Button>
                 </Row>

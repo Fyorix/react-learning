@@ -1,5 +1,5 @@
 // Données de démonstration, chargées en mémoire au démarrage de l'application.
-import type { Role, TripStatus } from './api'
+import type { Role, TripStatus } from '../api/types'
 
 export interface MockUser {
   id: string
@@ -9,6 +9,7 @@ export interface MockUser {
   role: Role
   enabled: boolean
   note?: string
+  createdAt: string
 }
 
 export interface TripRecord {
@@ -30,10 +31,10 @@ export interface BookingRecord {
 }
 
 export const users: MockUser[] = [
-  { id: 'u-admin', email: 'admin@example.com', password: 'admin123', displayName: 'Admin Démo', role: 'ADMIN', enabled: true },
-  { id: 'u-alice', email: 'alice@example.com', password: 'alice123', displayName: 'Alice Martin', role: 'USER', enabled: true, note: 'conductrice' },
-  { id: 'u-bob', email: 'bob@example.com', password: 'bob123', displayName: 'Bob Durand', role: 'USER', enabled: true, note: 'passager' },
-  { id: 'u-chloe', email: 'chloe@example.com', password: 'chloe123', displayName: 'Chloé Petit', role: 'USER', enabled: true },
+  { id: 'u-admin', email: 'admin@example.com', password: 'admin123', displayName: 'Admin Démo', role: 'ADMIN', enabled: true, createdAt: '2026-09-01T08:00:00Z' },
+  { id: 'u-alice', email: 'alice@example.com', password: 'alice123', displayName: 'Alice Martin', role: 'USER', enabled: true, note: 'conductrice', createdAt: '2026-09-01T08:00:00Z' },
+  { id: 'u-bob', email: 'bob@example.com', password: 'bob123', displayName: 'Bob Durand', role: 'USER', enabled: true, note: 'passager', createdAt: '2026-09-01T08:00:00Z' },
+  { id: 'u-chloe', email: 'chloe@example.com', password: 'chloe123', displayName: 'Chloé Petit', role: 'USER', enabled: true, createdAt: '2026-09-01T08:00:00Z' },
 ]
 
 const at = (days: number, hour: number) => {

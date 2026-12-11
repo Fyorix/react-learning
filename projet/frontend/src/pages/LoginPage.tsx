@@ -4,7 +4,8 @@ import { useAuth } from '../App'
 import { Alert, Button, Stack, TextField } from '../components/ui'
 import { DemoAccounts } from '../components/carpool/DemoAccounts/DemoAccounts'
 import { AuthLayout } from '../components/layout/AuthLayout/AuthLayout'
-import { mockApi, type ApiError } from '../mocks/api'
+import { api } from '../api'
+import { type ApiError } from '../api/types'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -13,14 +14,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const accounts = mockApi.demoAccounts()
+  const accounts = api.demoAccounts()
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setLoading(true)
     setError(null)
     try {
-      const res = await mockApi.login(email, password)
+      const res = await api.login(email, password)
       login(res.user)
       navigate('/', { replace: true })
     } catch (e) {

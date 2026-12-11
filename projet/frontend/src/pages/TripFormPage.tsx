@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Alert, Button, Card, FormGrid, Loader, NarrowContainer, PageHeader, Row, Stack, TextAreaField, TextField } from '../components/ui'
-import { mockApi, type ApiError } from '../mocks/api'
+import { api } from '../api'
+import { type ApiError } from '../api/types'
 
 function toLocalInput(iso: string): string {
   const d = new Date(iso)
@@ -23,7 +24,7 @@ export default function TripFormPage() {
 
   useEffect(() => {
     if (!id) return
-    mockApi
+    api
       .getTrip(id)
       .then((t) => {
         setFrom(t.from)
@@ -42,7 +43,7 @@ export default function TripFormPage() {
     setError(null)
     try {
       const req = { from, to, departureAt: departure ? new Date(departure).toISOString() : '', seats, comment }
-      const trip = id ? await mockApi.updateTrip(id, req) : await mockApi.createTrip(req)
+      const trip = id ? await api.updateTrip(id, req) : await api.createTrip(req)
       navigate(`/trips/${trip.id}`)
     } catch (e) {
       setError(e as ApiError)

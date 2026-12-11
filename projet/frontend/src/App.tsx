@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell/AppShell'
-import { mockApi, type UserDto } from './mocks/api'
+import { api } from './api'
+import { type UserDto } from './api/types'
 import LoginPage from './pages/LoginPage'
 import CarpoolAdminPage from './pages/CarpoolAdminPage'
 import MyTripsPage from './pages/MyTripsPage'
@@ -62,7 +63,7 @@ export default function App() {
     user,
     login: setUser,
     logout: () => {
-      mockApi.logout()
+      api.logout()
       setUser(null)
     },
   }
