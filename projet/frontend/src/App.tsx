@@ -9,6 +9,8 @@ import MyTripsPage from './pages/MyTripsPage'
 import SearchPage from './pages/SearchPage'
 import TripDetailPage from './pages/TripDetailPage'
 import TripFormPage from './pages/TripFormPage'
+import UserFormPage from './pages/UserFormPage'
+import UsersPage from './pages/UsersPage'
 
 function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { user } = useAuth()
@@ -24,7 +26,12 @@ function Layout({ children }: { children: ReactNode }) {
     { to: '/', label: 'Rechercher', end: true },
     { to: '/new', label: 'Proposer un trajet' },
     { to: '/me', label: 'Mes trajets' },
-    ...(user.role === 'ADMIN' ? [{ to: '/admin', label: 'Administration' }] : []),
+    ...(user.role === 'ADMIN'
+      ? [
+          { to: '/admin', label: 'Administration', end: true },
+          { to: '/admin/users', label: 'Utilisateurs' },
+        ]
+      : []),
   ]
   return (
     <AppShell brand="Covoiturage" links={links} userName={user.displayName} isAdmin={user.role === 'ADMIN'} onLogout={logout}>
@@ -45,6 +52,9 @@ function AppRoutes() {
         <Route path="/trips/:id/edit" element={<RequireAuth><TripFormPage /></RequireAuth>} />
         <Route path="/me" element={<RequireAuth><MyTripsPage /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth admin><CarpoolAdminPage /></RequireAuth>} />
+        <Route path="/admin/users" element={<RequireAuth admin><UsersPage /></RequireAuth>} />
+        <Route path="/admin/users/new" element={<RequireAuth admin><UserFormPage /></RequireAuth>} />
+        <Route path="/admin/users/:id/edit" element={<RequireAuth admin><UserFormPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
       </Routes>
     </Layout>

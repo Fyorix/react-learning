@@ -1,37 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Alert, Button, Card, EmptyState, Kpi, KpiGrid, Loader, PageHeader, Table, TextField, type TableColumn } from '../components/ui'
 import { TripStatusBadge } from '../components/carpool/TripStatusBadge/TripStatusBadge'
 import { api } from '../api'
 import { type ApiError, type TripDto } from '../api/types'
+import { useAsyncData } from '../hooks/useAsyncData'
 import { formatDateTime } from '../utils/date'
 
 export default function CarpoolAdminPage() {
   const [month, setMonth] = useState(new Date().toLocaleDateString('sv').slice(0, 7))
-  const [trips, setTrips] = useState<TripDto[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  function load() {
-    setLoading(true)
-    return api
-      .adminTrips(month)
-      .then(setTrips)
-      .catch((e: ApiError) => setError(e.message))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => {
-    load()
-  }, [month])
+  const { data, loading, error: loadError, reload } = useAsyncData(() => api.adminTrips(month), [month])
+  const [actionError, setActionError] = useState<string | null>(null)
+  const trips = data ?? []
 
   async function cancel(trip: TripDto) {
-    setError(null)
+    setActionError(null)
     try {
       await api.cancelTrip(trip.id)
-      await load()
+      reload()
     } catch (e) {
-      setError((e as ApiError).message)
+      setActionError((e as ApiError).message)
     }
   }
 
@@ -59,7 +47,7 @@ export default function CarpoolAdminPage() {
         description="Trajets du mois et modération."
         actions={<TextField label="Mois" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />}
       />
-      {error && <Alert tone="error">{error}</Alert>}
+      {(actionError ?? loadError?.message) && <Alert tone="error">{actionError ?? loadError?.message}</Alert>}
       {loading ? (
         <Loader />
       ) : (

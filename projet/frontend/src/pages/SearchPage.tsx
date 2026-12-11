@@ -1,27 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { api } from '../api'
 import { Alert, ButtonLink, Button, EmptyState, Loader, PageHeader, Pagination, Stack, TextField, Toolbar } from '../components/ui'
 import { TripCard } from '../components/carpool/TripCard/TripCard'
-import { api } from '../api'
-import { type ApiError, type Page, type TripDto } from '../api/types'
+import { useAsyncData } from '../hooks/useAsyncData'
 
 export default function SearchPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [date, setDate] = useState('')
   const [page, setPage] = useState(0)
-  const [data, setData] = useState<Page<TripDto> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setLoading(true)
-    setError(null)
-    api
-      .searchTrips(from, to, date, page, 10)
-      .then(setData)
-      .catch((e: ApiError) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [from, to, date, page])
+  const { data, loading, error } = useAsyncData(() => api.searchTrips(from, to, date, page, 10), [from, to, date, page])
 
   return (
     <div>
@@ -40,7 +28,7 @@ export default function SearchPage() {
         )}
       </Toolbar>
 
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert tone="error">{error.message}</Alert>}
       {loading || !data ? (
         <Loader />
       ) : data.content.length === 0 ? (

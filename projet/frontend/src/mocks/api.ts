@@ -192,6 +192,14 @@ function listUsers(search: string, page: number, size: number): Promise<Page<Use
   })
 }
 
+/** GET /api/users/{id} */
+function getUser(id: string): Promise<UserDto> {
+  return call(`/api/users/${id}`, () => {
+    requireAdmin()
+    return toUserDto(findUser(id))
+  })
+}
+
 /** POST /api/users */
 function createUser(req: CreateUserRequest): Promise<UserDto> {
   return call('/api/users', () => {
@@ -388,5 +396,5 @@ function adminTrips(month: string): Promise<TripDto[]> {
 export const mockApi: Api = {
   ...authApi,
   createTrip, searchTrips, getTrip, updateTrip, cancelTrip, book, cancelBooking, myTrips, adminTrips,
-  listUsers, createUser, updateUser, deleteUser,
+  listUsers, getUser, createUser, updateUser, deleteUser,
 }

@@ -1,0 +1,19 @@
+@use '../../../styles/tokens' as *;
+
+.field {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-2;
+  cursor: pointer;
+}
+
+.control {
+  margin-top: 0.2rem;
+  accent-color: $accent;
+}
+
+.hint {
+  display: block;
+  color: $text-muted;
+  font-size: 0.8rem;
+}

@@ -1,26 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Alert, Button, Card, EmptyState, Loader, PageHeader, Row, Table, type TableColumn } from '../components/ui'
 import { TripStatusBadge } from '../components/carpool/TripStatusBadge/TripStatusBadge'
 import { api } from '../api'
-import { type ApiError, type TripDto } from '../api/types'
+import { type TripDto } from '../api/types'
+import { useAsyncData } from '../hooks/useAsyncData'
 import { formatDateTime } from '../utils/date'
 
 export default function MyTripsPage() {
   const [role, setRole] = useState<'driver' | 'passenger'>('driver')
-  const [trips, setTrips] = useState<TripDto[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setLoading(true)
-    setError(null)
-    api
-      .myTrips(role)
-      .then(setTrips)
-      .catch((e: ApiError) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [role])
+  const { data, loading, error } = useAsyncData(() => api.myTrips(role), [role])
+  const trips = data ?? []
 
   const columns: TableColumn<TripDto>[] = [
     { key: 'departure', header: 'Départ', nowrap: true, render: (t) => formatDateTime(t.departureAt) },
@@ -45,7 +35,7 @@ export default function MyTripsPage() {
           </Row>
         }
       />
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && <Alert tone="error">{error.message}</Alert>}
       {loading ? (
         <Loader />
       ) : trips.length === 0 ? (

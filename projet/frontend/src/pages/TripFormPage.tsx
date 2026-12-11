@@ -24,17 +24,22 @@ export default function TripFormPage() {
 
   useEffect(() => {
     if (!id) return
+    let stale = false
     api
       .getTrip(id)
       .then((t) => {
+        if (stale) return
         setFrom(t.from)
         setTo(t.to)
         setDeparture(toLocalInput(t.departureAt))
         setSeats(t.seats)
         setComment(t.comment ?? '')
       })
-      .catch((e: ApiError) => setError(e))
-      .finally(() => setLoading(false))
+      .catch((e: ApiError) => !stale && setError(e))
+      .finally(() => !stale && setLoading(false))
+    return () => {
+      stale = true
+    }
   }, [id])
 
   async function onSubmit(event: FormEvent) {

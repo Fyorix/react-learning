@@ -26,6 +26,7 @@ export const httpApi: Api = {
   adminTrips: (month) => request<TripDto[]>('/api/carpool/admin/trips', { query: { month } }),
 
   listUsers: (search, page, size) => request<Page<UserDto>>('/api/users', { query: { search: search.trim(), page, size } }),
+  getUser: (id) => request<UserDto>(`/api/users/${id}`),
   createUser: (req) => request<UserDto>('/api/users', { method: 'POST', body: req }),
   updateUser: (id, req) => request<UserDto>(`/api/users/${id}`, { method: 'PUT', body: req }),
   deleteUser: (id) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),

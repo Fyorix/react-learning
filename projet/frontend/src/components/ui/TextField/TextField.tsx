@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import styles from './TextField.module.scss'
 
 interface FieldProps {
@@ -52,6 +52,33 @@ export function TextAreaField({ label, error, hint, fullWidth, ...textarea }: Te
   return (
     <Field label={label} hint={hint} fullWidth={fullWidth}>
       <textarea {...textarea} {...aria} className={styles.control} />
+      {message}
+    </Field>
+  )
+}
+
+export interface SelectOption {
+  value: string
+  label: string
+}
+
+export type SelectFieldProps = FieldProps &
+  Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'style' | 'children'> & {
+    options: SelectOption[]
+  }
+
+/** Liste déroulante avec libellé et message d'erreur. */
+export function SelectField({ label, error, hint, fullWidth, options, ...select }: SelectFieldProps) {
+  const { message, aria } = useErrorProps(error)
+  return (
+    <Field label={label} hint={hint} fullWidth={fullWidth}>
+      <select {...select} {...aria} className={styles.control}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
       {message}
     </Field>
   )

@@ -112,6 +112,7 @@ export interface Api {
   adminTrips(month: string): Promise<TripDto[]>
 
   listUsers(search: string, page: number, size: number): Promise<Page<UserDto>>
+  getUser(id: string): Promise<UserDto>
   createUser(req: CreateUserRequest): Promise<UserDto>
   updateUser(id: string, req: UpdateUserRequest): Promise<UserDto>
   deleteUser(id: string): Promise<void>

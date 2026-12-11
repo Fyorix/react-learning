@@ -1,27 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Alert, BackLink, Button, ButtonLink, Card, DescriptionList, Loader, NarrowContainer, Row, Section, Stack, Text, type DescriptionItem } from '../components/ui'
 import { RouteLine } from '../components/carpool/RouteLine/RouteLine'
 import { SeatMap } from '../components/carpool/SeatMap/SeatMap'
 import { api } from '../api'
 import { type ApiError, type TripDto } from '../api/types'
+import { useAsyncData } from '../hooks/useAsyncData'
 import { formatLongDay, formatTime } from '../utils/date'
 
 export default function TripDetailPage() {
   const { id = '' } = useParams()
-  const [trip, setTrip] = useState<TripDto | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: trip, loading, error: loadError, setData: setTrip } = useAsyncData(() => api.getTrip(id), [id])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
-
-  useEffect(() => {
-    api
-      .getTrip(id)
-      .then(setTrip)
-      .catch((e: ApiError) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [id])
 
   async function run(action: () => Promise<TripDto>, message: string) {
     setBusy(true)
@@ -38,7 +30,7 @@ export default function TripDetailPage() {
   }
 
   if (loading) return <Loader />
-  if (!trip) return <Alert tone="error">{error}</Alert>
+  if (!trip) return <Alert tone="error">{loadError?.message}</Alert>
 
   const bookable = trip.status === 'ACTIVE' && !trip.past
 

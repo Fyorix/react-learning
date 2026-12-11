@@ -36,17 +36,18 @@ async function mockBackend(page: Page): Promise<Backend> {
   return backend
 }
 
+/** Se connecte et attend la fin du premier chargement, pour ne pas fausser les compteurs d'appels. */
 async function login(page: Page) {
   await page.goto('/login')
   await page.getByLabel('Email').fill('alice@example.com')
   await page.getByLabel('Mot de passe').fill('secret-password')
   await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page.getByText('Aucun trajet à venir ne correspond')).toBeVisible()
 }
 
 test('un jeton d’accès expiré est renouvelé de façon transparente', async ({ page }) => {
   const backend = await mockBackend(page)
   await login(page)
-  await expect(page.getByRole('heading', { name: 'Trouver un trajet' })).toBeVisible()
 
   // Le jeton d'accès expire côté serveur : la prochaine requête reçoit un 401.
   backend.validAccess.delete('access-1')
@@ -60,7 +61,6 @@ test('un jeton d’accès expiré est renouvelé de façon transparente', async 
 test('la session est restaurée après un rechargement de la page', async ({ page }) => {
   const backend = await mockBackend(page)
   await login(page)
-  await expect(page.getByRole('heading', { name: 'Trouver un trajet' })).toBeVisible()
 
   await page.reload()
 
@@ -71,11 +71,12 @@ test('la session est restaurée après un rechargement de la page', async ({ pag
 test('une session dont le rafraîchissement est refusé renvoie à la connexion', async ({ page }) => {
   const backend = await mockBackend(page)
   await login(page)
-  await expect(page.getByRole('heading', { name: 'Trouver un trajet' })).toBeVisible()
 
   backend.validAccess.clear()
   backend.refreshSucceeds = false
-  await page.getByLabel('Départ').fill('Lyon')
+  // Une seule frappe : l'expiration déconnecte et démonte la page, un `fill` réessaierait dans le vide.
+  await page.getByLabel('Départ').click()
+  await page.keyboard.press('L')
 
   await expect(page).toHaveURL('/login')
   await expect(page.getByText('Votre session a expiré')).toBeVisible()

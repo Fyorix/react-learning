@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TextAreaField, TextField } from './TextField'
+import { SelectField, TextAreaField, TextField } from './TextField'
 
 const meta = {
   title: 'UI/TextField',
@@ -18,4 +18,17 @@ export const NumberInput: Story = { args: { label: 'Places proposées (1 à 8)',
 
 export const TextArea: Story = {
   render: () => <TextAreaField label="Commentaire (facultatif)" placeholder="Point de rendez-vous, bagages, musique…" />,
+}
+
+const roles = [
+  { value: 'USER', label: 'Utilisateur' },
+  { value: 'ADMIN', label: 'Administrateur' },
+]
+
+export const Select: Story = {
+  render: () => <SelectField label="Rôle" options={roles} defaultValue="USER" />,
+}
+
+export const SelectWithError: Story = {
+  render: () => <SelectField label="Rôle" options={roles} error="Il doit rester au moins un administrateur actif" />,
 }
