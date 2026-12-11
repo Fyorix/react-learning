@@ -95,4 +95,10 @@ Chaque composant est **autoporteur** : `Composant.tsx`, `Composant.module.scss` 
 Deux projets, deux serveurs de développement :
 
 - `mocks` (port 5105) : parcours métier sur le bouchon (réservation, publication, utilisateurs) ;
-- `http` (port 5106) : vrai client HTTP avec un backend simulé par `page.route`, pour l'authentification (expiration, rafraîchissement, restauration, déconnexion).
+- `http` (port 5106) : vrai client HTTP avec un backend simulé par `page.route`, pour l'authentification (expiration, rafraîchissement, restauration, déconnexion) ;
+- `backend` (port 5107) : contre le vrai backend, ignoré par défaut. Démarrer l'API avec un jeton d'accès court pour tester le rafraîchissement, puis :
+
+```bash
+cd ../backend && JWT_ACCESS_TTL=PT20S docker compose up --build -d
+cd ../frontend && E2E_REAL_BACKEND=1 E2E_ADMIN_PASSWORD=<ADMIN_PASSWORD du .env> npx playwright test --project=backend
+```

@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 const MOCKS_PORT = 5105
 const HTTP_PORT = 5106
+const BACKEND_PORT = 5107
 
 // Deux serveurs de développement :
 // - « mocks » : bouchon en mémoire, parcours métier rapides ;
@@ -25,6 +26,12 @@ export default defineConfig({
       testMatch: ['auth.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${HTTP_PORT}` },
     },
+    {
+      // Vrai backend Spring Boot (désactivé sans E2E_REAL_BACKEND=1, voir README).
+      name: 'backend',
+      testMatch: ['real-backend.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${BACKEND_PORT}` },
+    },
   ],
   webServer: [
     {
@@ -35,6 +42,11 @@ export default defineConfig({
     {
       command: `VITE_USE_MOCKS=false VITE_API_URL=http://localhost:${HTTP_PORT} npm run dev -- --port ${HTTP_PORT}`,
       url: `http://localhost:${HTTP_PORT}`,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `VITE_USE_MOCKS=false VITE_API_URL=http://localhost:8080 npm run dev -- --port ${BACKEND_PORT}`,
+      url: `http://localhost:${BACKEND_PORT}`,
       reuseExistingServer: !process.env.CI,
     },
   ],
