@@ -61,6 +61,9 @@ Toutes les routes, sauf `/login`, exigent d'être connecté. Les routes **ADMIN*
 | `/trips/:id/edit` | `TripFormPage` | Connecté | Modification de son trajet |
 | `/me` | `MyTripsPage` | Connecté | Mes trajets (conducteur et passager) |
 | `/admin` | `CarpoolAdminPage` | ADMIN | Trajets du mois, suppression (modération) |
+| `/admin/users` | `UsersPage` | ADMIN | Liste des utilisateurs, suppression |
+| `/admin/users/new` | `UserFormPage` | ADMIN | Création d'un utilisateur |
+| `/admin/users/:id/edit` | `UserFormPage` | ADMIN | Modification d'un utilisateur |
 
 ## Authentification
 
